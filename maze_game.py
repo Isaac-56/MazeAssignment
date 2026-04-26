@@ -56,7 +56,8 @@ def reset_maze():
     global northWall, eastWall
     global start_row, end_row
     global generation_visited, generation_stack, generation_current
-    global solve_visited, solve_stack, dead_ends, solution_path, mode, extra_walls_removed
+    global solve_visited, solve_stack, dead_ends, solution_path, mode
+    global extra_walls_removed
 
     # northWall[r][c] represents the horizontal wall above cell (r, c).
     # The extra row at index ROWS represents the bottom boundary of the maze.
@@ -82,6 +83,7 @@ def reset_maze():
     solve_stack = []
     dead_ends = set()
     solution_path = []
+
     extra_walls_removed = 0
     mode = "ready"
 
@@ -143,7 +145,14 @@ def unvisited_neighbors(cell):
         (row, col - 1),
         (row, col + 1),
     ]
-    return [n for n in possible if inside_maze(n[0], n[1]) and n not in generation_visited]
+
+    return [
+        neighbor
+        for neighbor in possible
+        if inside_maze(neighbor[0], neighbor[1])
+        and neighbor not in generation_visited
+    ]
+
 
 def add_bonus_cycles():
     """
@@ -171,6 +180,7 @@ def add_bonus_cycles():
                 removed += 1
 
     return removed
+
 
 def generation_step():
     """Perform one visible step of the maze generation algorithm."""
@@ -201,7 +211,7 @@ def open_neighbors(cell):
     row, col = cell
     neighbors = []
 
-    # North: there must be no north wall above current cell.
+    # North: there must be no north wall above the current cell.
     if row > 0 and northWall[row][col] == 0:
         neighbors.append((row - 1, col))
 
@@ -237,7 +247,11 @@ def solver_step():
         mode = "solved"
         return
 
-    candidates = [n for n in open_neighbors(current) if n not in solve_visited]
+    candidates = [
+        neighbor
+        for neighbor in open_neighbors(current)
+        if neighbor not in solve_visited
+    ]
 
     if candidates:
         next_cell = candidates[0]
@@ -249,50 +263,74 @@ def solver_step():
 
 
 def cell_top_left(row, col):
+    """Return the top-left pixel position of a cell."""
     x = MARGIN + col * CELL_SIZE
     y = TOP_BAR + MARGIN + row * CELL_SIZE
     return x, y
 
 
 def cell_center(row, col):
+    """Return the center pixel position of a cell."""
     x, y = cell_top_left(row, col)
     return x + CELL_SIZE // 2, y + CELL_SIZE // 2
 
 
 def draw_cell(screen, row, col, color, padding=4):
+    """Draw a colored square inside a maze cell."""
     x, y = cell_top_left(row, col)
-    rect = pygame.Rect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2)
+    rect = pygame.Rect(
+        x + padding,
+        y + padding,
+        CELL_SIZE - padding * 2,
+        CELL_SIZE - padding * 2,
+    )
     pygame.draw.rect(screen, color, rect)
 
 
 def draw_path(screen, path, color, width=5):
+    """Draw a path by connecting the centers of cells."""
     if len(path) < 2:
         return
+
     points = [cell_center(r, c) for r, c in path]
+
     for i in range(len(points) - 1):
         pygame.draw.line(screen, color, points[i], points[i + 1], width)
+
     for point in points:
         pygame.draw.circle(screen, color, point, 5)
 
 
 def draw_text(screen, font, text, x, y, color=BLACK):
+    """Draw text on the screen."""
     image = font.render(text, True, color)
     screen.blit(image, (x, y))
 
 
 def draw_maze(screen, font):
+    """Draw the complete game screen."""
     screen.fill(WHITE)
 
     # Top instruction area
     draw_text(screen, font, "Building and Running Mazes", 20, 12, BLACK)
-    draw_text(screen, font, "G = generate/eat walls   S = solve maze   R = reset   ESC = quit", 20, 40, DARK_GRAY)
+    draw_text(
+        screen,
+        font,
+        "G = generate/eat walls   S = solve maze   R = reset   ESC = quit",
+        20,
+        40,
+        DARK_GRAY,
+    )
 
     if mode == "ready":
         status = "Ready: press G to generate a new maze."
     elif mode == "generating":
         status = "Generating: the mouse is eating walls using stack-based backtracking."
     elif mode == "generated":
-        status = f"Maze generated with bonus cycles: {extra_walls_removed} extra walls removed. Press S to solve."
+        status = (
+            f"Maze generated with bonus cycles: "
+            f"{extra_walls_removed} extra walls removed. Press S to solve."
+        )
     elif mode == "solving":
         status = "Solving: red path is the current search, blue cells are dead ends."
     elif mode == "solved":
@@ -322,7 +360,7 @@ def draw_maze(screen, font):
     if generation_current is not None:
         pygame.draw.circle(screen, RED, cell_center(*generation_current), 8)
 
-    # Draw the maze walls from northWall and eastWall arrays
+    # Draw horizontal walls from northWall
     for r in range(ROWS + 1):
         for c in range(COLS):
             if northWall[r][c] == 1:
@@ -332,6 +370,7 @@ def draw_maze(screen, font):
                 y2 = y1
                 pygame.draw.line(screen, BLACK, (x1, y1), (x2, y2), 4)
 
+    # Draw vertical walls from eastWall
     for r in range(ROWS):
         for c in range(COLS + 1):
             if eastWall[r][c] == 1:
@@ -348,24 +387,34 @@ def draw_maze(screen, font):
     pygame.draw.circle(screen, GREEN, end, 7)
 
     # Edge arrows showing entrance and exit
-    pygame.draw.polygon(screen, RED, [
-        (MARGIN - 20, start[1]),
-        (MARGIN - 8, start[1] - 8),
-        (MARGIN - 8, start[1] + 8),
-    ])
-    pygame.draw.polygon(screen, GREEN, [
-        (MARGIN + COLS * CELL_SIZE + 20, end[1]),
-        (MARGIN + COLS * CELL_SIZE + 8, end[1] - 8),
-        (MARGIN + COLS * CELL_SIZE + 8, end[1] + 8),
-    ])
+    pygame.draw.polygon(
+        screen,
+        RED,
+        [
+            (MARGIN - 20, start[1]),
+            (MARGIN - 8, start[1] - 8),
+            (MARGIN - 8, start[1] + 8),
+        ],
+    )
+
+    pygame.draw.polygon(
+        screen,
+        GREEN,
+        [
+            (MARGIN + COLS * CELL_SIZE + 20, end[1]),
+            (MARGIN + COLS * CELL_SIZE + 8, end[1] - 8),
+            (MARGIN + COLS * CELL_SIZE + 8, end[1] + 8),
+        ],
+    )
 
 
 def main():
-    global mode
-
+    """Main game loop."""
     pygame.init()
+
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Building and Running Mazes")
+
     clock = pygame.time.Clock()
     font = pygame.font.SysFont("consolas", 18)
 
