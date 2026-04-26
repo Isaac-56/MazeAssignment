@@ -45,6 +45,9 @@ solve_stack = []
 dead_ends = set()
 solution_path = []
 
+# Bonus feature counter: how many extra walls were removed to create cycles
+extra_walls_removed = 0
+
 mode = "ready"  # ready, generating, generated, solving, solved, no_solution
 
 
@@ -53,7 +56,7 @@ def reset_maze():
     global northWall, eastWall
     global start_row, end_row
     global generation_visited, generation_stack, generation_current
-    global solve_visited, solve_stack, dead_ends, solution_path, mode
+    global solve_visited, solve_stack, dead_ends, solution_path, mode, extra_walls_removed
 
     # northWall[r][c] represents the horizontal wall above cell (r, c).
     # The extra row at index ROWS represents the bottom boundary of the maze.
@@ -79,7 +82,7 @@ def reset_maze():
     solve_stack = []
     dead_ends = set()
     solution_path = []
-
+    extra_walls_removed = 0
     mode = "ready"
 
 
@@ -142,10 +145,36 @@ def unvisited_neighbors(cell):
     ]
     return [n for n in possible if inside_maze(n[0], n[1]) and n not in generation_visited]
 
+def add_bonus_cycles():
+    """
+    Bonus feature:
+    Randomly remove a few extra internal walls after the perfect maze is generated.
+    This creates loops/cycles and makes the maze more challenging.
+    The outer boundary walls are not removed.
+    """
+    removed = 0
+
+    # Randomly remove some internal horizontal walls.
+    # r starts from 1 so the top outer boundary is not removed.
+    for r in range(1, ROWS):
+        for c in range(COLS):
+            if northWall[r][c] == 1 and random.randint(1, 20) == 1:
+                northWall[r][c] = 0
+                removed += 1
+
+    # Randomly remove some internal vertical walls.
+    # c starts from 1 and ends before COLS so left/right outer boundaries are safe.
+    for r in range(ROWS):
+        for c in range(1, COLS):
+            if eastWall[r][c] == 1 and random.randint(1, 20) == 1:
+                eastWall[r][c] = 0
+                removed += 1
+
+    return removed
 
 def generation_step():
     """Perform one visible step of the maze generation algorithm."""
-    global generation_current, mode
+    global generation_current, mode, extra_walls_removed
 
     if generation_current is None:
         return
@@ -163,6 +192,7 @@ def generation_step():
             generation_current = generation_stack.pop()
         else:
             generation_current = None
+            extra_walls_removed = add_bonus_cycles()
             mode = "generated"
 
 
@@ -262,7 +292,7 @@ def draw_maze(screen, font):
     elif mode == "generating":
         status = "Generating: the mouse is eating walls using stack-based backtracking."
     elif mode == "generated":
-        status = "Maze generated: press S to run/solve it."
+        status = f"Maze generated with bonus cycles: {extra_walls_removed} extra walls removed. Press S to solve."
     elif mode == "solving":
         status = "Solving: red path is the current search, blue cells are dead ends."
     elif mode == "solved":
@@ -378,4 +408,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

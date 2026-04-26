@@ -18,6 +18,10 @@ Controls
 - `R` - Reset maze
 - `ESC` - Quit
 
+Bonus Feature
+
+After the normal maze is generated, the program randomly removes a few extra internal walls using a 1-in-20 chance. This creates cycles in the maze and makes it more challenging than a perfect maze because simple wall-following methods may fail.
+
 Requirements
 
 - Python 3.13
